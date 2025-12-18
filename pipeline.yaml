@@ -1,0 +1,110 @@
+trigger:
+ branches:
+    include:
+      - main
+
+pool: Agent
+
+stages: 
+  - stage: Buildstage
+    displayName: Terraform_init_to_plan
+    jobs:
+      - job: BuildJob
+        displayName: Terraform_init_to_plan
+        steps:
+        - task: TerraformInstaller@1
+          inputs:
+            terraformVersion: 'latest'
+        - task: TerraformTask@5
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/Enviroments/dev'
+            backendAzureRmUseEntraIdForAuthentication: false
+            backendServiceArm: 'Spandy_p'
+            backendAzureRmResourceGroupName: 'RG-Databse'
+            backendAzureRmStorageAccountName: 'spandyp'
+            backendAzureRmContainerName: 'pipeline'
+            backendAzureRmKey: 'terraform2.tfstate'
+        
+        - task: TerraformTask@5
+          inputs:
+            provider: 'azurerm'
+            command: 'validate'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/Enviroments/dev'
+        
+        - task: TerraformTask@5
+          inputs:
+            provider: 'azurerm'
+            command: 'plan'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/Enviroments/dev'
+            environmentServiceNameAzureRM: 'Spandy_p'
+          
+            
+  - stage: ManualValidation
+    displayName: Manual_validation
+    dependsOn: Buildstage
+    jobs:
+      -  job: ManualValidation
+         pool: server
+         steps:
+         - task: ManualValidation@1
+           inputs:
+             notifyUsers: 'santosh.817@gmail.com'
+             approvers: 'Spandan Mondal'
+    
+  
+      -  job: TerraformApply
+         displayName: Terraform_apply
+         dependsOn: ManualValidation
+
+         steps:
+       
+         - task: TerraformInstaller@1
+           inputs:
+                terraformVersion: 'latest'
+         - task:  TerraformTask@5
+           inputs:
+                provider: 'azurerm'
+                command: 'init'
+                workingDirectory: '$(System.DefaultWorkingDirectory)/Enviroments/dev'
+                backendAzureRmUseEntraIdForAuthentication: false
+                backendServiceArm: 'Spandy_p'
+                backendAzureRmResourceGroupName: 'RG-Databse'
+                backendAzureRmStorageAccountName: 'spandyp'
+                backendAzureRmContainerName: 'pipeline'
+                backendAzureRmKey: 'terraform2.tfstate'
+         - task: TerraformTask@5
+           inputs:
+             provider: 'azurerm'
+             command: 'apply'
+             workingDirectory: '$(System.DefaultWorkingDirectory)/Enviroments/dev'
+             environmentServiceNameAzureRM: 'Spandy_p'
+
+  - stage: N7
+    dependsOn: N6
+    displayName: Terraform_destory
+    jobs:
+      -  job: Terraform_destory
+         steps:
+         - task: TerraformInstaller@1
+           inputs:
+                terraformVersion: 'latest'
+         - task:  TerraformTask@5
+           inputs:
+                provider: 'azurerm'
+                command: 'init'
+                workingDirectory: '$(System.DefaultWorkingDirectory)/Enviroments/dev'
+                backendAzureRmUseEntraIdForAuthentication: false
+                backendServiceArm: 'Spandy_p'
+                backendAzureRmResourceGroupName: 'RG-Databse'
+                backendAzureRmStorageAccountName: 'spandyp'
+                backendAzureRmContainerName: 'pipeline'
+                backendAzureRmKey: 'terraform2.tfstate'
+         - task: TerraformTask@5
+           inputs:
+            provider: 'azurerm'
+            command: 'destroy'
+            workingDirectory: '$(System.DefaultWorkingDirectory)//Enviroments/dev'
+            environmentServiceNameAzureRM: 'Spandy_p'
+         
